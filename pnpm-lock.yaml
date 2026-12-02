@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@electron/asar@4.3.4':
+    hash: fcf7970c4e9087fe97ec1bdf7402f5ae6740448b6b50594cd408e4f079066378
+    path: patches/@electron__asar@4.3.4.patch
+
 importers:
 
   .:
@@ -248,7 +253,7 @@ snapshots:
 
   '@electron-internal/extract-zip@1.0.6': {}
 
-  '@electron/asar@4.3.4':
+  '@electron/asar@4.3.4(patch_hash=fcf7970c4e9087fe97ec1bdf7402f5ae6740448b6b50594cd408e4f079066378)':
     dependencies:
       glob: 14.0.6
       minimatch: 11.0.9
@@ -285,7 +290,7 @@ snapshots:
   '@electron/packager@20.0.3':
     dependencies:
       '@electron-internal/extract-zip': 1.0.4
-      '@electron/asar': 4.3.4
+      '@electron/asar': 4.3.4(patch_hash=fcf7970c4e9087fe97ec1bdf7402f5ae6740448b6b50594cd408e4f079066378)
       '@electron/get': 5.1.0
       '@electron/notarize': 3.1.1
       '@electron/osx-sign': 2.6.0
@@ -306,7 +311,7 @@ snapshots:
 
   '@electron/universal@3.0.6':
     dependencies:
-      '@electron/asar': 4.3.4
+      '@electron/asar': 4.3.4(patch_hash=fcf7970c4e9087fe97ec1bdf7402f5ae6740448b6b50594cd408e4f079066378)
       debug: 4.4.3
       plist: 3.1.1
     transitivePeerDependencies:

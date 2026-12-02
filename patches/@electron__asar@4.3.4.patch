@@ -1,0 +1,10 @@
+diff --git a/lib/crawlfs.js b/lib/crawlfs.js
+index e2130a3b5e91809338765ca6bc9a336181b53184..21c0c33a93b76177e024e7a84b42beb8fb0b4803 100644
+--- a/lib/crawlfs.js
++++ b/lib/crawlfs.js
+@@ -1,4 +1,4 @@
+-import { glob } from 'glob';
++import { glob } from 'glob/raw';
+ import { wrappedFs as fs } from './wrapped-fs.js';
+ import path from 'node:path';
+ export async function determineFileType(filename) {
