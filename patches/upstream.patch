@@ -60,32 +60,65 @@ index 675081a1..5eea38b6 100644
  export const PRSFX_SOUND_ADJUSTMENT_RATIO = 0.5;
  
 diff --git a/src/i18n.ts b/src/i18n.ts
-index a5c0819e..fc14b4b1 100644
+index 490edd84..77ec4c4b 100644
 --- a/src/i18n.ts
 +++ b/src/i18n.ts
 @@ -1,5 +1,6 @@
  import { timedEventManager } from "#app/global-event-manager";
  import { namespaceMap } from "#app/i18n-namespace-map";
 +import { normalizeOfflineLocale, OFFLINE_LANGUAGE_STORAGE_KEY } from "#app/offline-locale";
+ import { GRAMMAR_POST_PROCESSORS, registerGrammarFormatters } from "#grammar";
  import { SUPPORTED_LANGUAGES } from "#system/supported-languages";
  import { getCachedUrl } from "#utils/fetch-utils";
- import { toKebabCase } from "#utils/strings";
-@@ -178,9 +179,10 @@ await i18next
+@@ -132,33 +133,6 @@ function i18nMoneyFormatter(amount: any): string {
+   return `@[MONEY]{${i18next.t("common:money", { amount })}}`;
+ }
+ 
+-/**
+- * Maps language codes to the ones configured in i18next.
+- * @remarks
+- * Used to fix language auto-detection when multiple language codes are specified in he browser's supported language list, \
+- * but earlier entries don't have an exact match in the configured list of languages.
+- *
+- * If the browser's supported languages list is `["zh-CN", "ko"]`, then without a mapping from "zh-CN" to "zh-Hans" \
+- * the auto-detection would select Korean instead of Simplified Chinese
+- * even though Simplified Chinese is specified earlier in the supported languages list.
+- * @param lang - The language code to convert
+- * @returns The normalized language code
+- */
+-function convertDetectedLanguage(lang: string): string {
+-  switch (lang) {
+-    case "zh-CN":
+-    case "zh-SG":
+-    case "zh-Hans-CN":
+-      return "zh-Hans";
+-    case "zh-TW":
+-    case "zh-HK":
+-    case "zh-MO":
+-    case "zh-Hant-TW":
+-      return "zh-Hant";
+-  }
+-  return lang;
+-}
+-
+ // #endregion Functions
+ 
+ // populated during post-processing in `plugins/vite/namespaces-i18n-plugin.ts`
+@@ -212,8 +186,8 @@ await i18next
        },
        defaultNS: "menu",
        detection: {
+-        convertDetectedLanguage,
 -        lookupLocalStorage: "prLang",
++        convertDetectedLanguage: normalizeOfflineLocale,
 +        lookupLocalStorage: OFFLINE_LANGUAGE_STORAGE_KEY,
          caches: ["localStorage"],
          order: ["localStorage", "navigator"],
-+        convertDetectedLanguage: normalizeOfflineLocale,
        },
-       ns: nsEn,
-       debug: import.meta.env.VITE_I18N_DEBUG === "1",
-@@ -199,7 +201,7 @@ await i18next
-     },
+@@ -236,7 +210,7 @@ await i18next
      async () => {
        i18next.services.formatter?.add("money", i18nMoneyFormatter);
+       registerGrammarFormatters((name, formatter) => i18next.services.formatter?.add(name, formatter));
 -      await initFonts(localStorage.getItem("prLang") ?? undefined);
 +      await initFonts(globalThis.localStorage?.getItem(OFFLINE_LANGUAGE_STORAGE_KEY) ?? undefined);
      },
@@ -105,7 +138,7 @@ index 54c198d5..57b2dd35 100644
  } catch (err) {
    // Manifest not found (likely local build or path error on live)
 diff --git a/src/system/game-data.ts b/src/system/game-data.ts
-index 1d2f95cb..38afd647 100644
+index 2a1ba6bd..3360d4cc 100644
 --- a/src/system/game-data.ts
 +++ b/src/system/game-data.ts
 @@ -11,7 +11,7 @@ import { activeOverrides } from "#app/overrides";
@@ -124,8 +157,8 @@ index 1d2f95cb..38afd647 100644
 +import { applyUnlockAllPreset } from "#system/unlock-all";
  import { applySessionVersionMigration, applySystemVersionMigration } from "#system/version-converter";
  import { vouchers } from "#system/voucher";
- import type { DexData, DexEntry } from "#types/dex-data";
-@@ -148,6 +149,9 @@ export class GameData {
+ import type {
+@@ -156,6 +157,9 @@ export class GameData {
      this.unlockPity = [0, 0, 0, 0];
      this.initDexData();
      this.initStarterData();
@@ -135,7 +168,7 @@ index 1d2f95cb..38afd647 100644
    }
  
    public getSystemSaveData(): SystemSaveData {
-@@ -394,6 +398,9 @@ export class GameData {
+@@ -402,6 +406,9 @@ export class GameData {
      this.dexData = Object.assign(this.dexData, systemData.dexData);
      this.consolidateDexData(this.dexData);
      this.defaultDexData = null;
