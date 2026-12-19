@@ -54,6 +54,13 @@ let window;
 
 try {
   window = await app.firstWindow({ timeout: 120_000 });
+  const pendingAnimations = new Set(
+    ["tackle", "tail-whip", "focus-energy", "struggle"].map(move => `/battle-anims/${move}.json`),
+  );
+  window.on("requestfinished", request => {
+    const url = new URL(request.url());
+    if (url.protocol === "pokerogue:" && url.host === "game") pendingAnimations.delete(url.pathname);
+  });
   window.once("close", () => windowLifecycle.push({ event: "page-close" }));
   window.once("crash", () => windowLifecycle.push({ event: "page-crash" }));
   const actualElectronVersion = await app.evaluate(() => process.versions.electron);
@@ -134,6 +141,19 @@ try {
     };
   }, build.variant);
 
+  if (pendingAnimations.size) {
+    try {
+      await window.waitForEvent("requestfinished", {
+        predicate: () => pendingAnimations.size === 0,
+        timeout: canvasTimeout,
+      });
+    } catch (error) {
+      throw new Error(
+        `Startup animations did not finish: ${JSON.stringify({ pending: [...pendingAnimations], failedRequests, localResourceErrors })}`,
+        { cause: error },
+      );
+    }
+  }
   await window.reload({ waitUntil: "domcontentloaded", timeout: 120_000 });
   await window.locator("canvas").waitFor({ state: "visible", timeout: 120_000 });
   const persisted = await window.evaluate(probeKey => localStorage.getItem(probeKey), initialState.probeKey);
